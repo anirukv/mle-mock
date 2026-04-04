@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - develop
-      - feature/mle-mock
+      - feature/mle_mock
     paths:
       - 'models/**'
       - 'scripts/compare_models.py'
