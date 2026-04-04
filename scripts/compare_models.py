@@ -237,21 +237,16 @@ def generate_markdown_summary(comparison_data, recommendation, output_dir='repor
     
     for metric, values in list(comparison_data.items())[:5]:  # Top 5 metrics
         emoji = "📈" if values['difference'] > 0 else "📉"
-        md_content += f"| {emoji} {metric} | {values['champion']:.4f} | {values['challenger']:.4f} | {values['percent_change']:+.2f}% |
-"
+        md_content += f"| {emoji} {metric} | {values['champion']:.4f} | {values['challenger']:.4f} | {values['percent_change']:+.2f}% |\n"
     
     md_content += '''
 ### Next Steps
 '''
     
     if "Promote" in recommendation:
-        md_content += "- ✅ Challenger model shows improvement
-- Consider promoting to champion
-"
+        md_content += "- ✅ Challenger model shows improvement\n- Consider promoting to champion\n"
     else:
-        md_content += "- ⚠️ Challenger needs improvement
-- Review model training and features
-"
+        md_content += "- ⚠️ Challenger needs improvement\n- Review model training and features\n"
     
     with open(f'{output_dir}/model_comparison_summary.md', 'w') as f:
         f.write(md_content)
