@@ -222,6 +222,106 @@ with mlflow.start_run():
     mlflow.sklearn.log_model(model, "model")
 ```
 
+
+
+### Error: 403 Provided PAT token does not have required scopes
+
+**Cause**: Your Personal Access Token doesn't have the necessary permissions to access MLflow Model Registry.
+
+**This is the most common error!** Here's how to fix it:
+
+#### Solution 1: Verify and Regenerate Your PAT Token
+
+1. **Delete old token**:
+   - Go to: User Settings → Developer → Access tokens
+   - Find and revoke your existing token
+
+2. **Generate NEW token** (important - must be fresh):
+   - Click "Generate new token"
+   - Comment: "GitHub Actions Model Comparison"
+   - Lifetime: 90 days (or as per your policy)
+   - **Click Generate**
+   - **Copy the token immediately** (you won't see it again)
+
+3. **Update GitHub secret**:
+   - Go to: Repository → Settings → Secrets and variables → Actions
+   - Update `DATABRICKS_TOKEN` with the new token value
+
+4. **Important**: Make sure you're creating a **workspace-level** token:
+   - ✅ Create from: `https://your-workspace.cloud.databricks.com` → Settings
+   - ❌ NOT from: `https://accounts.cloud.databricks.com`
+
+#### Solution 2: Check User Permissions (May Need Admin Help)
+
+Your user account must have these permissions:
+
+1. **Model Registry access**:
+   - Admin Settings → Users → [Your User]
+   - Enable "Can use Unity Catalog"
+   - Enable workspace access
+
+2. **Catalog/Schema permissions** (for Unity Catalog):
+   ```sql
+   GRANT USE CATALOG ON CATALOG workspace TO `your.user@email.com`;
+   GRANT USE SCHEMA ON SCHEMA workspace.default TO `your.user@email.com`;
+   GRANT SELECT ON SCHEMA workspace.default TO `your.user@email.com`;
+   ```
+
+3. **Model-specific permissions**:
+   ```python
+   from databricks.sdk import WorkspaceClient
+   
+   w = WorkspaceClient()
+   # Grant permissions on the model
+   w.grants.update(
+       securable_type="REGISTERED_MODEL",
+       name="workspace.default.wine_quality_model",
+       changes=[{"principal": "your.user@email.com", "add": ["READ_METADATA"]}]
+   )
+   ```
+
+#### Solution 3: Use Service Principal (Recommended for Production)
+
+Service Principals are more secure and reliable for CI/CD:
+
+```bash
+# 1. Create Service Principal
+databricks service-principals create \
+  --display-name "github-actions-sp"
+
+# 2. Grant permissions (as admin)
+databricks grants update \
+  --securable-type CATALOG \
+  --name workspace \
+  --principal "github-actions-sp" \
+  --privileges USE_CATALOG,USE_SCHEMA
+
+# 3. Generate token for SP
+databricks tokens create \
+  --comment "GitHub Actions" \
+  --lifetime-seconds 7776000 \
+  --application-id <service-principal-application-id>
+
+# 4. Update GitHub secrets with SP token
+```
+
+#### Diagnostic Tool
+
+Run this script to diagnose the exact issue:
+
+```bash
+export DATABRICKS_HOST='https://your-workspace.cloud.databricks.com'
+export DATABRICKS_TOKEN='your-token'
+python mle-mock/check_permissions.py
+```
+
+The script will:
+- Test basic authentication
+- Check Model Registry access
+- Verify specific model permissions
+- Provide targeted fix recommendations
+
+
 ### Error: Permission denied
 
 **Cause**: Token doesn't have required permissions.
