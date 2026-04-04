@@ -43,7 +43,7 @@ jobs:
           MODEL_NAME: ${{ env.MODEL_NAME }}
       
       - name: Upload Comparison Report
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: model-comparison-report
           path: |
