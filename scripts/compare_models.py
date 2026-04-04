@@ -23,8 +23,14 @@ def setup_mlflow():
     databricks_token = os.getenv('DATABRICKS_TOKEN')
     
     if databricks_host and databricks_token:
-        mlflow.set_tracking_uri(f"{databricks_host}")
+        # Set tracking URI to databricks
+        mlflow.set_tracking_uri("databricks")
+        # Configure credentials
+        os.environ['DATABRICKS_HOST'] = databricks_host
         os.environ['DATABRICKS_TOKEN'] = databricks_token
+    else:
+        # Assume running in Databricks notebook with implicit auth
+        mlflow.set_tracking_uri("databricks")
     
     return MlflowClient()
 
